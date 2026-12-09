@@ -12,10 +12,10 @@ In your Tauri app's `Cargo.toml`:
 
 ```toml
 [dependencies]
-tauri = { version = "3.0.0-alpha.5", features = ["specta"] }
-specta = { version = "2.0.0-rc.27", features = ["derive", "function"] }
+tauri = { version = "3.0.0-alpha.6", features = ["specta"] }
+specta = { version = "=2.0.0-rc.29", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
-tauri3-specta = "0.1.0-alpha.3"
+tauri3-specta = "0.1.0-alpha.6"
 ```
 
 Use `@tauri-apps/api@3.0.0-alpha.3` on the frontend. Both `tauri` and `specta` must be direct dependencies under their standard names because their macros generate references to those crates. Keep Cargo.lock committed in applications.

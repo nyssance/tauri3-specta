@@ -103,6 +103,25 @@ pub fn nested_result(value: Vec<Result<Profile, Failure>>) -> Vec<Result<Profile
     value
 }
 
+pub struct Counter(pub std::sync::atomic::AtomicU32);
+
+/// Adds to the shared counter.
+///
+/// Returns the new total.
+#[command]
+pub async fn count(
+    app: tauri::AppHandle,
+    counter: tauri::State<'_, Counter>,
+    step_size: u32,
+    window: tauri::WebviewWindow,
+) -> Result<u32, Failure> {
+    let _ = (app, window);
+    Ok(counter
+        .0
+        .fetch_add(step_size, std::sync::atomic::Ordering::Relaxed)
+        + step_size)
+}
+
 #[command]
 pub fn large_integer(value: u64) -> u64 {
     value

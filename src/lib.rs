@@ -5,18 +5,17 @@
 
 extern crate self as tauri3_specta;
 
+mod command;
 mod event;
 mod export;
 mod wire;
 
 use std::{collections::BTreeSet, path::Path, sync::Arc};
 
-use specta::{
-    Type, Types,
-    datatype::{DataType, Function},
-};
+use specta::{Type, Types, datatype::DataType};
 use tauri::{DynRuntime, Runtime, ipc::Invoke};
 
+pub use command::Command;
 pub use event::Event;
 pub use tauri3_specta_macros::{Event, command, commands};
 
@@ -57,25 +56,6 @@ pub struct Bindings<R: Runtime = DynRuntime> {
     plugin: Option<String>,
 }
 
-#[doc(hidden)]
-#[derive(Clone)]
-pub struct Command {
-    pub(crate) function: Function,
-    pub(crate) name: String,
-    pub(crate) snake_case: bool,
-}
-
-impl Command {
-    #[doc(hidden)]
-    pub fn new(function: Function, name: &str, snake_case: bool) -> Self {
-        Self {
-            function,
-            name: name.to_owned(),
-            snake_case,
-        }
-    }
-}
-
 #[derive(Clone)]
 struct EventSchema {
     name: &'static str,
@@ -107,7 +87,9 @@ impl<R: Runtime> Bindings<R> {
         let valid = !name.is_empty()
             && !name.starts_with('-')
             && !name.ends_with('-')
-            && name.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-');
+            && name
+                .bytes()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-');
         if !valid {
             return Err(Error::PluginName(name.to_owned()));
         }
@@ -138,7 +120,14 @@ impl<R: Runtime> Bindings<R> {
     /// Generates bindings with an explicit frontend contract.
     pub fn typescript_with(&self, options: ExportOptions) -> Result<String, Error> {
         self.validate()?;
-        export::generate(&self.types, &self.commands, &self.events, self.plugin.as_deref(), options).map_err(Into::into)
+        export::generate(
+            &self.types,
+            &self.commands,
+            &self.events,
+            self.plugin.as_deref(),
+            options,
+        )
+        .map_err(Into::into)
     }
 
     /// Writes a generated TypeScript module. The parent directory must exist.
@@ -192,7 +181,7 @@ impl<R: Runtime> Bindings<R> {
 
 #[doc(hidden)]
 pub mod __private {
-    pub use crate::Command;
+    pub use crate::command::{Command, CommandSignature};
 }
 
 #[cfg(test)]

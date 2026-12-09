@@ -5,7 +5,10 @@ use proc_macro::TokenStream;
 use proc_macro_crate::{FoundCrate, crate_name};
 use proc_macro2::{Span, TokenStream as Tokens};
 use quote::{format_ident, quote};
-use syn::{DeriveInput, ItemFn, LitStr, Path, Token, parse_macro_input, punctuated::Punctuated};
+use syn::{
+    DeriveInput, ItemFn, LitStr, Path, Token, ext::IdentExt, parse_macro_input,
+    punctuated::Punctuated,
+};
 
 fn library() -> syn::Result<Tokens> {
     match crate_name("tauri3-specta").map_err(|error| syn::Error::new(Span::call_site(), error))? {
@@ -60,6 +63,42 @@ fn expand_command(attributes: Tokens, function: ItemFn) -> syn::Result<Tokens> {
         ));
     }
     let identifier = &function.sig.ident;
+    let arguments = function
+        .sig
+        .inputs
+        .iter()
+        .map(|argument| match argument {
+            syn::FnArg::Typed(argument) => match &*argument.pat {
+                syn::Pat::Ident(pattern) => Ok(pattern.ident.unraw().to_string()),
+                pattern => Err(syn::Error::new_spanned(
+                    pattern,
+                    "command arguments must be named",
+                )),
+            },
+            syn::FnArg::Receiver(receiver) => Err(syn::Error::new_spanned(
+                receiver,
+                "commands must be free functions",
+            )),
+        })
+        .collect::<syn::Result<Vec<_>>>()?;
+    let mut docs = String::new();
+    for attribute in function
+        .attrs
+        .iter()
+        .filter(|attribute| attribute.path().is_ident("doc"))
+    {
+        if let syn::Meta::NameValue(meta) = &attribute.meta
+            && let syn::Expr::Lit(syn::ExprLit {
+                lit: syn::Lit::Str(line),
+                ..
+            }) = &meta.value
+        {
+            if !docs.is_empty() {
+                docs.push('\n');
+            }
+            docs.push_str(&line.value());
+        }
+    }
     let helper = format_ident!(
         "__tauri3_specta_{}",
         identifier.to_string().trim_start_matches("r#")
@@ -72,14 +111,13 @@ fn expand_command(attributes: Tokens, function: ItemFn) -> syn::Result<Tokens> {
         .collect();
     Ok(quote! {
         #[::tauri::command(#attributes)]
-        #[::specta::specta]
         #function
 
         #(#conditional_attributes)*
         #[doc(hidden)]
         #visibility fn #helper(types: &mut ::specta::Types) -> #root::__private::Command {
-            #root::__private::Command::new(
-                ::specta::function::fn_datatype!(#identifier)(types), #name, #snake_case,
+            #root::__private::CommandSignature::into_command(
+                #identifier, #name, #snake_case, #docs, &[#(#arguments),*], types,
             )
         }
     })

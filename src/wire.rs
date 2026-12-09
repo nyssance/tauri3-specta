@@ -20,7 +20,7 @@ impl WireTypes {
             finite_floats,
             number: specta_typescript::Number::<()>::definition(types),
         };
-        types.iter_mut(|ty| {
+        types.for_each_named_mut(|ty| {
             if ty.module_path == "serde_json" && ty.name == "Number" {
                 ty.ty = Some(wire.number.clone());
             } else if let Some(body) = &mut ty.ty {

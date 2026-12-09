@@ -274,9 +274,32 @@ fn plugin_commands_are_addressed_through_the_plugin() {
         .unwrap()
         .typescript()
         .unwrap();
-    assert!(source.contains("(\"plugin:alwith-drive|system_ping\", args)"), "{source}");
+    assert!(
+        source.contains("(\"plugin:alwith-drive|system_ping\", args)"),
+        "{source}"
+    );
     assert!(!source.contains("(\"system_ping\", args)"), "{source}");
     for invalid in ["", "Drive", "-drive", "drive-", "a|b", "a:b"] {
-        assert!(fixtures::bindings::<MockRuntime>().plugin(invalid).is_err(), "{invalid}");
+        assert!(
+            fixtures::bindings::<MockRuntime>().plugin(invalid).is_err(),
+            "{invalid}"
+        );
     }
+}
+
+#[test]
+fn injected_arguments_are_not_sent_and_documentation_is_kept() {
+    let bindings: Bindings = commands![fixtures::count];
+    let source = bindings.typescript().unwrap();
+    assert!(
+        source.contains("\"count\": (args: { \"stepSize\": number }): Promise<number>"),
+        "{source}"
+    );
+    assert!(source.contains("\"count\": Failure;"), "{source}");
+    assert!(
+        source.contains(
+            "  /**\n   *  Adds to the shared counter.\n   *\n   *  Returns the new total.\n   */\n"
+        ),
+        "{source}"
+    );
 }
