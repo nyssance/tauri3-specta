@@ -1,8 +1,8 @@
 import { beforeEach, expect, mock, test } from "bun:test"
 
-const invoke = mock(async (_command: string, _args?: unknown): Promise<unknown> => null)
-const listen = mock(async (_name: string, _handler: unknown) => () => {})
-const once = mock(async (_name: string, _handler: unknown) => () => {})
+const invoke = mock((_command: string, _args?: unknown): Promise<unknown> => Promise.resolve(null))
+const listen = mock((_name: string, _handler: unknown) => Promise.resolve(() => {}))
+const once = mock((_name: string, _handler: unknown) => Promise.resolve(() => {}))
 const emit = mock(async (_name: string, _payload: unknown) => {})
 const emitTo = mock(async (_target: unknown, _name: string, _payload: unknown) => {})
 
