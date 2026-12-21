@@ -48,7 +48,9 @@ test("events use the same name for listen and emit", async () => {
 function invalidCalls() {
   void commands.directional({ payload: { incoming: "value" } })
   void commands.echoJson({ value: { array: [null, true, 1, "value"] } })
-  void commands.nestedResult({ value: [{ Ok: { display_name: "Ada", score: 42 } }, { Err: { kind: "permission_denied" } }] })
+  void commands.nestedResult({
+    value: [{ Ok: { display_name: "Ada", score: 42 } }, { Err: { kind: "permission_denied" } }]
+  })
   // @ts-expect-error JSON cannot contain a function.
   void commands.echoJson({ value: () => {} })
   // @ts-expect-error Nested Result uses Serde's capitalized variant name.
