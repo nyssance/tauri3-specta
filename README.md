@@ -47,10 +47,10 @@ let builder = tauri::Builder::default().invoke_handler(bindings.invoke_handler()
 The export directory must already exist. Prefer generating in a dedicated development command or example, rather than writing into application source during production startup.
 
 ```ts
-import { commands } from './bindings';
+import { commands } from "./bindings"
 
-const greeting = await commands.greet({ userName: 'Ada' });
-console.log(greeting.message);
+const greeting = await commands.greet({ userName: "Ada" })
+console.log(greeting.message)
 ```
 
 `#[command(rename = "wire_name", rename_all = "snake_case")]` follows Tauri's command naming. The default argument casing is camelCase. Functions may be synchronous or asynchronous. Register commands by their original module paths.
@@ -81,11 +81,11 @@ struct Progress {
 Without an override, event names use kebab-case. Generated events expose `name`, `listen`, `once`, `emit`, and `emitTo`:
 
 ```ts
-import { events } from './bindings';
+import { events } from "./bindings"
 
-const unlisten = await events['download-progress'].listen(({ payload }) => {
-  console.log(payload.percent);
-});
+const unlisten = await events["download-progress"].listen(({ payload }) => {
+  console.log(payload.percent)
+})
 // Call unlisten() when the listener's owner is disposed.
 ```
 
